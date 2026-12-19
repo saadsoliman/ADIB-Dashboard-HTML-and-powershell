@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADIB — RPA Executive Dashboard</title>
+
+<!-- LOCAL SCRIPTS ONLY — NO CDN, NO INTERNET -->
+<script src="assets/jquery-3.7.1.min.js"></script>
+<script src="assets/chart.umd.min.js"></script>
+
+<!-- LOCAL STYLESHEET -->
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ================= TOP BAR ================= -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">
+      <img src="assets/adib-logo.jpg" alt="ADIB — Abu Dhabi Islamic Bank">
+    </div>
+    <div class="dash-title">
+      Automation Control Tower <span class="sep">|</span> <span class="sub">Operational Risk &amp; Performance Monitor</span>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="sync-badge">
+      <span class="sync-dot"></span>
+      <span class="num" id="dataStatus">Waiting for database data…</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= DATE RANGE BAR ================= -->
+<div class="date-bar">
+  <div class="date-group">
+    <span class="date-label">From</span>
+    <input type="date" class="date-input" id="startDate">
+  </div>
+  <span class="date-sep">→</span>
+  <div class="date-group">
+    <span class="date-label">To</span>
+    <input type="date" class="date-input" id="endDate">
+  </div>
+  <div class="range-summary" id="rangeSummary">
+    <b id="rangeDays">30</b> days selected
+  </div>
+  <div class="date-presets">
+    <button class="preset-btn" data-preset="7">7d</button>
+    <button class="preset-btn active" data-preset="30">30d</button>
+    <button class="preset-btn" data-preset="60">60d</button>
+    <button class="preset-btn" data-preset="90">90d</button>
+  </div>
+</div>
+
+<!-- ================= KPI ROW ================= -->
+<div class="kpi-row">
+  <div class="kpi-card amber">
+    <div class="kpi-label">⚠️ Queue Item Exceptions</div>
+    <div class="kpi-value" id="kpiBizExc">—</div>
+    <div class="kpi-sub">queue items with an exception in selected range</div>
+  </div>
+  <div class="kpi-card red">
+    <div class="kpi-label">🔴 Session Exceptions</div>
+    <div class="kpi-value" id="kpiSysExc">—</div>
+    <div class="kpi-sub">sessions with an exception in selected range</div>
+  </div>
+  <div class="kpi-card blue">
+    <div class="kpi-label">📊 Queue Items</div>
+    <div class="kpi-value" id="kpiTotalTx">—</div>
+    <div class="kpi-sub">loaded across all processes in selected range</div>
+  </div>
+</div>
+
+<!-- ================= LIVE TRANSACTION TREND ================= -->
+<div class="live-trend-panel">
+  <div class="live-trend-header">
+    <div class="live-trend-title-wrap">
+      <div class="live-trend-title">Queue Activity — All Processes</div>
+      <span class="live-pill"><span class="live-dot"></span>Live</span>
+    </div>
+    <div class="live-trend-meta">
+      <span>Items: <b id="liveTx">—</b></span>
+      <span>Queue Exc: <b id="liveBiz">—</b></span>
+      <span>Session Exc: <b id="liveSys">—</b></span>
+      <span id="liveUpdated">Waiting for data</span>
+    </div>
+  </div>
+  <div class="live-trend-wrap">
+    <canvas id="liveAllTrendChart"></canvas>
+  </div>
+</div>
+
+<!-- ================= PER-PROCESS WIDGETS ================= -->
+<div class="per-process-grid" id="perProcessGrid"></div>
+
+<!-- ================= CHARTS ROW ================= -->
+<div class="charts-row">
+  <div class="chart-panel">
+    <div class="chart-header">
+      <div class="chart-title">Queue Activity — Selected Process</div>
+      <div class="chart-badge" id="chartProcessBadge">Waiting for data</div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="processTrendChart"></canvas>
+    </div>
+    <div class="chart-hint">Click any process widget above to inspect its trend &amp; volume breakdown</div>
+  </div>
+
+  <div class="chart-panel">
+    <div class="chart-header">
+      <div class="chart-title">Volume Breakdown</div>
+      <div class="chart-badge" id="donutScopeBadge">Waiting for data</div>
+    </div>
+    <div class="donut-wrap">
+      <canvas id="donutChart"></canvas>
+      <div class="donut-center">
+        <div class="donut-center-val" id="donutCenterVal">—</div>
+        <div class="donut-center-lbl">Total</div>
+      </div>
+    </div>
+    <div class="donut-legend">
+      <div class="donut-legend-item tx">
+        <div class="donut-legend-val" id="legendTx">—</div>
+        <div class="donut-legend-lbl">Queue Items</div>
+      </div>
+      <div class="donut-legend-item biz">
+        <div class="donut-legend-val" id="legendBiz">—</div>
+        <div class="donut-legend-lbl">Queue Exc</div>
+      </div>
+      <div class="donut-legend-item sys">
+        <div class="donut-legend-val" id="legendSys">—</div>
+        <div class="donut-legend-lbl">Session Exc</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PARETO + ALERT FEED ================= -->
+<div class="insight-row">
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Exception Root Cause</div>
+      <div class="panel-badge" id="paretoBadge">Waiting for data</div>
+    </div>
+    <div class="pareto-list" id="paretoList"></div>
+    <div class="pareto-foot">
+      <span>Total exceptions in scope: <b id="paretoTotal">—</b></span>
+      <span>Top 5 cover <b id="paretoCoverage">—</b></span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Sessions Without End Time</div>
+      <div class="panel-badge" id="alertCountBadge">Waiting for data</div>
+    </div>
+    <div class="alert-feed" id="alertFeed"></div>
+  </div>
+</div>
+
+<!-- ================= SLA COMPLIANCE + QUEUE AGEING ================= -->
+<div class="ops-row">
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">SLA Compliance — per Process</div>
+      <div class="panel-badge" id="slaAvgBadge">Not mapped</div>
+    </div>
+    <table class="sla-table">
+      <thead>
+        <tr>
+          <th>Process Name</th>
+          <th class="right">SLA %</th>
+        </tr>
+      </thead>
+      <tbody id="slaTableBody"></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Queue Ageing — per Process</div>
+      <div class="panel-badge">Bucket distribution</div>
+    </div>
+    <div class="ageing-list" id="ageingList"></div>
+  </div>
+</div>
+
+<!-- ================= MAIN GRID ================= -->
+<div class="grid">
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Blue Prism Resource Status</div>
+      <div class="panel-badge" id="resourceCountBadge">0 resources</div>
+    </div>
+    <div class="res-summary" id="resourceStatusSummary"></div>
+    <div class="resource-list" id="resourceList"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Queue &amp; Session Activity</div>
+      <div class="panel-badge">per process</div>
+    </div>
+    <div class="proc-table-wrap">
+      <table class="proc-table">
+        <thead>
+          <tr>
+            <th>Process Name</th>
+            <th class="right">Queue Exc</th>
+            <th class="right">Session Exc</th>
+            <th class="right">Queue Items</th>
+          </tr>
+        </thead>
+        <tbody id="procTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel heatmap-panel">
+    <div class="panel-header">
+      <div class="panel-title">Monthly Heat Map — Process × Week</div>
+      <div class="heat-controls">
+        <span class="panel-badge">Not connected</span>
+      </div>
+    </div>
+    <div class="heat-scroll"><table class="heat-table" id="heatTable"></table></div>
+  </div>
+
+  <div class="panel total-panel">
+    <div class="panel-header">
+      <div class="panel-title">Queue Items &amp; Sessions — All Processes</div>
+      <div class="panel-badge" id="txDurationBadge">30 days</div>
+    </div>
+    <div class="total-tx-scroll">
+      <table class="total-table">
+        <thead>
+          <tr>
+            <th>Process Name</th>
+            <th class="right">Queue Items</th>
+            <th class="right">Queue Exc</th>
+            <th class="right">Session Exc</th>
+            <th class="right">Sessions</th>
+          </tr>
+        </thead>
+        <tbody id="totalTableBody"></tbody>
+        <tfoot id="totalTableFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- LOCAL APPLICATION SCRIPT -->
+<script src="app.js"></script>
+</body>
+</html>
